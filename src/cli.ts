@@ -3,6 +3,7 @@ import { relative } from "node:path";
 import pkg from "../package.json";
 import { linkPackages, showLinks, unlinkPackages } from "./link";
 import { showLogs } from "./logs";
+import { startInMprocs } from "./mprocs";
 import { startServices } from "./start";
 import { bold, cyan, dim, red, UserError } from "./ui";
 import { ROOT, findPackages, findServices } from "./workspace";
@@ -10,7 +11,8 @@ import { ROOT, findPackages, findServices } from "./workspace";
 const HELP = `${bold("octonomy")} — run Octonomy services and link local packages
 
 ${bold("Usage")}
-  octonomy <service...>                 Start services in dev mode (one terminal, prefixed logs)
+  octonomy <service...> [--inline]      Start services in dev mode in mprocs: click a service to see its output
+                                        (--inline: one terminal with prefixed lines instead)
   octonomy logs [service] [-n lines]    Follow one service's log (no service: list logs)
   octonomy link <package...> [options]  Use a local package instead of the published one
   octonomy unlink <package...> [--into] Go back to the published package
@@ -33,16 +35,18 @@ interface ParsedArgs {
   positional: string[];
   into: string[];
   build: boolean;
+  inline: boolean;
   lines: string | undefined;
 }
 
 function parseArgs(args: string[]): ParsedArgs {
-  const parsed: ParsedArgs = { positional: [], into: [], build: false, lines: undefined };
+  const parsed: ParsedArgs = { positional: [], into: [], build: false, inline: false, lines: undefined };
   let collectingInto = false;
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i] ?? "";
     if (arg === "--into") collectingInto = true;
     else if (arg === "--build") parsed.build = true;
+    else if (arg === "--inline") parsed.inline = true;
     else if (arg === "-n") parsed.lines = args[(i += 1)];
     else if (arg.startsWith("-")) throw new UserError(`Unknown option "${arg}". Run \`octonomy --help\`.`);
     else (collectingInto ? parsed.into : parsed.positional).push(arg);
@@ -86,8 +90,10 @@ function main(argv: string[]): void {
     case "links":
       showLinks(args.into);
       return;
-    default:
-      startServices(parseArgs(argv).positional);
+    default: {
+      const startArgs = parseArgs(argv);
+      (startArgs.inline ? startServices : startInMprocs)(startArgs.positional);
+    }
   }
 }
 

@@ -22,9 +22,13 @@ octonomy backend frontend dbms integration
 ```
 
 - Runs each repo's `start:dev` script, or `dev` if it has no `start:dev`.
-- All output goes to the current terminal, with a coloured prefix per service.
+- Opens [mprocs](https://github.com/pvolok/mprocs): services are listed on the left, and clicking one (or `j`/`k`) shows its output on the right.
+- Keys: `x` stops the selected service, `s` starts it, `r` restarts it, `C-a` focuses the output so you can scroll or type, and `q` then `x` quits and stops everything. Stopping a service also stops the watcher processes it started.
 - Each service also writes to its own file, `~/.octonomy/logs/<service>.log`. The file is overwritten on each start.
-- Ctrl+C stops every service, including watcher child processes. Press it twice to force-kill.
+
+mprocs ships in the `dekit` Homebrew formula: `brew install dekit`.
+
+Without mprocs, `--inline` runs everything in the current terminal with a coloured prefix per service. In that mode, Ctrl+C stops every service, and pressing it twice force-kills them.
 
 To follow one service on its own, run this in another terminal:
 
