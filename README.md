@@ -38,6 +38,20 @@ octonomy logs backend -n 500
 octonomy logs                # list available logs
 ```
 
+## Fetch env files from AWS
+
+```bash
+octonomy env                       # the repo you are in
+octonomy env backend integration   # specific repos
+```
+
+- Checks your `octonomy-dev` SSO session and logs in if needed.
+- Fetches the shared and per-repo dev secrets and rewrites each repo's `.env` (`.env.local` for frontend). Local keys such as database, Redis and service URLs are kept, and `AWS_PROFILE` is added when missing.
+- The previous file is backed up to `~/.octonomy/env-backups/<repo>/`.
+- Requires the `aws` CLI and `python3`. The scripts are in [`scripts/`](scripts) and are embedded in the binary.
+
+Restart a service after updating its env file. See [docs/troubleshooting.md](docs/troubleshooting.md) for exactly which keys are kept and the problems we have hit.
+
 ## Link local packages
 
 ```bash

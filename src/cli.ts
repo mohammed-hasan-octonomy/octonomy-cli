@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import { relative } from "node:path";
 import pkg from "../package.json";
+import { fetchEnv } from "./env";
 import { linkPackages, showLinks, unlinkPackages } from "./link";
 import { showLogs } from "./logs";
 import { startInMprocs } from "./mprocs";
@@ -13,6 +14,7 @@ const HELP = `${bold("octonomy")} — run Octonomy services and link local packa
 ${bold("Usage")}
   octonomy <service...> [--inline]      Start services in dev mode in mprocs: click a service to see its output
                                         (--inline: one terminal with prefixed lines instead)
+  octonomy env [repo...]                Fetch dev secrets from AWS into each repo's .env (default: this repo)
   octonomy logs [service] [-n lines]    Follow one service's log (no service: list logs)
   octonomy link <package...> [options]  Use a local package instead of the published one
   octonomy unlink <package...> [--into] Go back to the published package
@@ -25,6 +27,7 @@ ${bold("Link options")}
 
 ${bold("Examples")}
   ${cyan("octonomy backend frontend dbms integration")}
+  ${cyan("octonomy env backend integration")}
   ${cyan("octonomy logs backend")}
   ${cyan("octonomy link platform-db-client")}
   ${cyan("octonomy link platform-db-client --build --into agent-runtime backend")}
@@ -77,6 +80,9 @@ function main(argv: string[]): void {
       return;
     case "list":
       list();
+      return;
+    case "env":
+      fetchEnv(args.positional);
       return;
     case "logs":
       showLogs(args.positional[0], args.lines);
