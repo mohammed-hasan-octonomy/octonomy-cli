@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "bun run src/cli.ts",
     "typecheck": "tsc --noEmit",
-    "build": "bun build src/cli.ts --compile --minify --outfile dist/octonomy",
+    "build": "bun build src/cli.ts --compile --no-compile-autoload-dotenv --minify --outfile dist/octonomy",
     "install-cli": "bun run build && mkdir -p ~/.local/bin && ln -sf \"$PWD/dist/octonomy\" ~/.local/bin/octonomy && echo 'Installed: ~/.local/bin/octonomy'"
   },
   "devDependencies": {
