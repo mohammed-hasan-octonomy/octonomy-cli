@@ -25,8 +25,8 @@ SKIP_KEYS = {
     "SHADOW_DATABASE_URL_CUSTOMER",
     "LOCAL_ENV_DOMAIN",
 }
-# Keys kept from the current file: databases, Redis, local service URLs, tunnel domain, port, AWS profile.
-LOCAL_KEY = re.compile(r"^(SHADOW_)?DATABASE_URL|REDIS|_SERVICE_URL$|^LOCAL_ENV_DOMAIN$|^PORT$|^PG_DB_|POSTGRES|^AWS_PROFILE$")
+# Keys kept from the current file: databases, Redis, local service URLs, tunnel domain, port, AWS profile, NODE_ENV.
+LOCAL_KEY = re.compile(r"^(SHADOW_)?DATABASE_URL|REDIS|_SERVICE_URL$|^LOCAL_ENV_DOMAIN$|^PORT$|^PG_DB_|POSTGRES|^AWS_PROFILE$|^NODE_ENV$")
 LINE_KEY = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=")
 VALID_KEY = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 

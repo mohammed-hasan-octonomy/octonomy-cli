@@ -3,13 +3,15 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { LOG_DIR } from "./start";
 import { UserError } from "./ui";
-import { resolveServices, type Service } from "./workspace";
+import { devEnv, resolveServices, type Service } from "./workspace";
 
 const CONFIG_PATH: string = join(LOG_DIR, "..", "mprocs.yaml");
 
 interface MprocsProc {
   shell: string;
   cwd: string;
+  /** Added to the environment mprocs inherits from this process. */
+  env: Record<string, string>;
 }
 
 /**
@@ -23,7 +25,7 @@ function stopWholeGroup(command: string): string {
 function writeConfig(services: Service[]): void {
   const procs: Record<string, MprocsProc> = {};
   for (const service of services) {
-    procs[service.name] = { shell: stopWholeGroup(`yarn run ${service.script}`), cwd: service.dir };
+    procs[service.name] = { shell: stopWholeGroup(`yarn run ${service.script}`), cwd: service.dir, env: devEnv(service) };
   }
   // JSON is valid YAML, so no YAML library is needed.
   writeFileSync(CONFIG_PATH, JSON.stringify({ procs }, null, 2));

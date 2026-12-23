@@ -60,6 +60,21 @@ export function findServices(): Service[] {
   return services;
 }
 
+/**
+ * NODE_ENV=development unless the shell or the repo's env file already sets it. Without it, services
+ * send queue jobs to AWS SQS instead of local Redis. Repo values win because etl needs "local".
+ */
+export function devEnv(service: Service): Record<string, string> {
+  // Destructured: bun inlines a literal `process.env.NODE_ENV` at build time.
+  const { NODE_ENV } = process.env;
+  if (NODE_ENV) return {};
+  const setInRepo = [".env", ".env.local"].some((file) => {
+    const path = join(service.dir, file);
+    return existsSync(path) && /^\s*(?:export\s+)?NODE_ENV\s*=\s*\S/m.test(readFileSync(path, "utf8"));
+  });
+  return setInRepo ? {} : { NODE_ENV: "development" };
+}
+
 export function resolveServices(names: string[]): Service[] {
   const services = findServices();
   const known = services.map((service) => service.name);

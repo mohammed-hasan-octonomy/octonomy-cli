@@ -20,6 +20,8 @@ octonomy backend integration
 1. **Terminal environment.** Variables exported by `~/.zshrc` when the terminal opened reach every service. They win over `.env`, because dotenv does not overwrite variables that are already set.
 2. **`<repo>/.env`.** Read once at startup. After `octonomy env`, restart the service: select it in mprocs and press `r`.
 
+`octonomy` starts each service with `NODE_ENV=development` unless your terminal or the repo's env file sets it. Without it, services send queue jobs to shared AWS SQS queues instead of local Redis.
+
 ## What `octonomy env` does to each key
 
 The script is the `--env-only` path of `octonomy/scripts/start_service.sh`, embedded in the binary. Each key gets one of three outcomes:
@@ -27,7 +29,7 @@ The script is the `--env-only` path of `octonomy/scripts/start_service.sh`, embe
 | Key | Result |
 | --- | --- |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, `AWS_CREDENTIAL_EXPIRATION`, `AWS_PROFILE`, `DATABASE_URL`, `DATABASE_URL_CUSTOMER`, `SHADOW_DATABASE_URL`, `SHADOW_DATABASE_URL_CUSTOMER`, `LOCAL_ENV_DOMAIN` | Never taken from AWS |
-| Matches `DATABASE_URL`, `*REDIS*`, `*_SERVICE_URL`, `LOCAL_ENV_DOMAIN`, `PORT`, `PG_DB_*`, `*POSTGRES*`, `AWS_PROFILE`, **and is already in your file** | Your value is kept |
+| Matches `DATABASE_URL`, `*REDIS*`, `*_SERVICE_URL`, `LOCAL_ENV_DOMAIN`, `PORT`, `PG_DB_*`, `*POSTGRES*`, `AWS_PROFILE`, `NODE_ENV`, **and is already in your file** | Your value is kept |
 | Anything else | AWS dev value |
 
 - **Nothing is rewritten to localhost.** Your local values survive only if the file already has them. A repo with no env file, or one missing say `REDIS_HOST`, gets the AWS **dev** value, which points at shared dev infrastructure.

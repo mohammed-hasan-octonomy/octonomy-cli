@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Readable } from "node:stream";
 import { SERVICE_COLORS, bold, dim, green, red, stripAnsi, yellow } from "./ui";
-import { resolveServices, type Service } from "./workspace";
+import { devEnv, resolveServices, type Service } from "./workspace";
 
 export const LOG_DIR: string = join(homedir(), ".octonomy", "logs");
 
@@ -42,7 +42,7 @@ function launch(service: Service, index: number, width: number): Running {
     cwd: service.dir,
     detached: true,
     stdio: ["ignore", "pipe", "pipe"],
-    env: { ...process.env, FORCE_COLOR: "1" },
+    env: { ...process.env, ...devEnv(service), FORCE_COLOR: "1" },
   });
   const write = (line: string): void => {
     process.stdout.write(`${prefix}${line}\n`);
