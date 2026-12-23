@@ -28,13 +28,16 @@ The script is the `--env-only` path of `octonomy/scripts/start_service.sh`, embe
 
 | Key | Result |
 | --- | --- |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, `AWS_CREDENTIAL_EXPIRATION`, `AWS_PROFILE`, `DATABASE_URL`, `DATABASE_URL_CUSTOMER`, `SHADOW_DATABASE_URL`, `SHADOW_DATABASE_URL_CUSTOMER`, `LOCAL_ENV_DOMAIN` | Never taken from AWS |
-| Matches `DATABASE_URL`, `*REDIS*`, `*_SERVICE_URL`, `LOCAL_ENV_DOMAIN`, `PORT`, `PG_DB_*`, `*POSTGRES*`, `AWS_PROFILE`, `NODE_ENV`, **and is already in your file** | Your value is kept |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, `AWS_CREDENTIAL_EXPIRATION`, `AWS_PROFILE`, `DATABASE_URL*`, `SHADOW_DATABASE_URL*`, `LOCAL_ENV_DOMAIN` | Never taken from AWS |
+| Matches `DATABASE_URL*`, `SHADOW_DATABASE_URL*`, `*REDIS*`, `*_SERVICE_URL`, `LOCAL_ENV_DOMAIN`, `PORT`, `PG_DB_*`, `*POSTGRES*`, `AWS_PROFILE`, `NODE_ENV`, **and is already in your file** | Your value is kept |
 | Anything else | AWS dev value |
 
 - **Nothing is rewritten to localhost.** Your local values survive only if the file already has them. A repo with no env file, or one missing say `REDIS_HOST`, gets the AWS **dev** value, which points at shared dev infrastructure.
 - `DATABASE_URL*` is never taken from AWS. A repo with no env file has no database URL after a sync, and you have to add one.
 - Any other line that doesn't match the "kept" pattern is replaced or dropped, including local overrides and comments. Restore it from the backup.
+- **Static AWS keys are removed.** `AWS_ACCESS_KEY_ID` and the other session keys are dropped from an existing file, so services use your `octonomy-dev` SSO session.
+- **Which secret wins:** a repo's own secret (`qs-dev-ec1-apps-<repo>-secrets`) overrides the shared one. `quickstep` uses the backend's.
+- **A failed per-repo fetch is easy to miss.** Any error on that secret, including missing permissions, prints `not found, shared secrets only`, and the file is still rewritten without the repo's own keys. Restore the backup if you didn't expect it.
 - `AWS_PROFILE=octonomy-dev` is added when the file has none (see the 503 below).
 - The previous file is backed up to `~/.octonomy/env-backups/<repo>/` (mode 600), outside the repo.
 - Secret values are passed through environment variables, never argv, and only key names are printed.
