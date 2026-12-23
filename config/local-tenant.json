@@ -1,0 +1,23 @@
+{
+  "clusterName": "talentship",
+  "dbPrefix": "0001",
+  "domain": "localhost",
+  "name": "Talentship",
+  "s3BucketName": "poc-bucket-ao",
+  "authEndpoint": "https://qs-dev-talentship-up-01.auth.eu-central-1.amazoncognito.com",
+  "userPoolID": "eu-central-1_Xdi0nGCBE",
+  "clientID": "5kfg53dij8nn3r6tki3cosgj7h",
+  "primaryColor": "#FF0000",
+  "identityProvider": [{ "name": "qs-dev-talentship-idp-01", "type": "MICROSOFT" }],
+  "languageConfig": [
+    { "code": "de", "label": "German", "isPrimaryLanguage": true },
+    { "code": "en", "label": "English", "isPrimaryLanguage": false },
+    { "code": "fr", "label": "French", "isPrimaryLanguage": false }
+  ],
+  "providers": [
+    {
+      "providerName": "Microsoft",
+      "providerLogo": "qs-test-ec1-customer0001-s3-v2/providers/microsoft/favIcon/microsoft.e857e520.svg"
+    }
+  ]
+}

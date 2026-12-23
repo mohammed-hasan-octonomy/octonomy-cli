@@ -5,6 +5,7 @@ import { fetchEnv } from "./env";
 import { linkPackages, showLinks, unlinkPackages } from "./link";
 import { showLogs } from "./logs";
 import { startInMprocs } from "./mprocs";
+import { onboard } from "./onboard";
 import { startServices } from "./start";
 import { bold, cyan, dim, red, UserError } from "./ui";
 import { ROOT, findPackages, findServices } from "./workspace";
@@ -15,6 +16,7 @@ ${bold("Usage")}
   octonomy <service...> [--inline]      Start services in dev mode in mprocs: click a service to see its output
                                         (--inline: one terminal with prefixed lines instead)
   octonomy env [repo...]                Fetch dev secrets from AWS into each repo's .env (default: this repo)
+  octonomy onboard                      Set up the local tenant, or refresh its Cognito secret if it exists
   octonomy logs [service] [-n lines]    Follow one service's log (no service: list logs)
   octonomy link <package...> [options]  Use a local package instead of the published one
   octonomy unlink <package...> [--into] Go back to the published package
@@ -64,7 +66,7 @@ function list(): void {
   for (const local of findPackages()) console.log(`  ${local.shortName.padEnd(26)} ${dim(relative(ROOT, local.dir))}`);
 }
 
-function main(argv: string[]): void {
+async function main(argv: string[]): Promise<void> {
   const [command, ...rest] = argv;
   const args = parseArgs(rest);
   switch (command) {
@@ -83,6 +85,9 @@ function main(argv: string[]): void {
       return;
     case "env":
       fetchEnv(args.positional);
+      return;
+    case "onboard":
+      await onboard();
       return;
     case "logs":
       showLogs(args.positional[0], args.lines);
@@ -104,7 +109,7 @@ function main(argv: string[]): void {
 }
 
 try {
-  main(process.argv.slice(2));
+  await main(process.argv.slice(2));
 } catch (error) {
   if (!(error instanceof UserError)) throw error;
   console.error(`${red("✗")} ${error.message}`);

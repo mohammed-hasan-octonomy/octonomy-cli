@@ -52,6 +52,14 @@ octonomy env backend integration   # specific repos
 
 Restart a service after updating its env file. See [docs/troubleshooting.md](docs/troubleshooting.md) for exactly which keys are kept and the problems we have hit.
 
+## Set up the local tenant
+
+```bash
+octonomy onboard
+```
+
+Creates the local tenant from scratch, or refreshes its Cognito client secret when it already exists. Local databases only. See [docs/tenant-onboarding.md](docs/tenant-onboarding.md).
+
 ## Link local packages
 
 ```bash
