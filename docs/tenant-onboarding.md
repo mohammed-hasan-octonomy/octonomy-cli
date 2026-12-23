@@ -11,7 +11,7 @@ It only ever works on databases on this machine. A `DATABASE_URL` in `dbms/.env`
 ## Before you run it
 
 1. Start Postgres and Redis: `make up-local` in `quickstep`.
-2. Have `dbms/.env` in place (`octonomy env dbms`), with `DATABASE_URL=postgresql://postgres:<password>@localhost:5434/common?schema=public`. `octonomy env` never fills in `DATABASE_URL`.
+2. Have `dbms/.env` in place (`octonomy env dbms`), with `DATABASE_URL=postgresql://postgres:<password>@localhost:5434/common?schema=public`. `octonomy env` never fills in `DATABASE_URL`, and gives a new file the **dev** Redis hosts, so set `REDIS_PUBSUB_HOST` and `REDIS_CACHE_HOST` to `localhost`.
 3. For a new tenant, stop `dbms`. The command starts its own copy on port 3002, plus `integration` and `agent-runtime` if they aren't running, and stops what it started when it finishes. All three need their `.env` and `yarn install` done.
 
 If the `octonomy-dev` AWS session has expired, the command starts the SSO login itself.
@@ -61,7 +61,7 @@ On a machine with no local tenant and no private file, the command asks for the 
 Creating the tenant never copies a dev database. For `talentship`:
 
 ```
-AWS Secrets Manager  oc-dev-ec1-central-env-secret-v1
+AWS Secrets Manager  qs-dev-ec1-apps-shared-secrets
   └─ octonomy env dbms backend          ENCRYPTION_KEY → dbms/.env, backend/.env
 
 Cognito (dev)        pool and client ID from config/local-tenant.json
@@ -73,7 +73,7 @@ Cognito (dev)        pool and client ID from config/local-tenant.json
                  └─ backend             decrypts it with the same ENCRYPTION_KEY to sign users in
 ```
 
-- `dbms` and `backend` need the **same** `ENCRYPTION_KEY`. If AWS changes it, refresh all repos with `octonomy env`, then run `octonomy onboard`, which re-encrypts the client ID and secret.
+- `dbms` and `backend` need the **same** `ENCRYPTION_KEY`. If AWS changes it, run `octonomy env dbms backend`, then `octonomy onboard`, which re-encrypts the client ID and secret.
 - **Connector credentials (LLM keys and so on) are not copied from dev.** They are added in the app and stored in the `Credential` table, encrypted with the tenant's KMS key.
 
 ## When the Cognito client secret changes

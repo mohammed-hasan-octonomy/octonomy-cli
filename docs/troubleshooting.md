@@ -8,7 +8,7 @@ How the local services get their configuration, what `octonomy env` does to each
 
 ```
 octonomy env backend integration           (run when you want fresh values)
-  └─ fetch_env.sh                           AWS SSO check, fetch local-development + central secrets
+  └─ fetch_env.sh                           AWS SSO check, fetch shared + per-service secrets
        └─ write_env_file.py                 rewrite <repo>/.env  (frontend: .env.local)
 
 octonomy backend integration
@@ -22,32 +22,21 @@ octonomy backend integration
 
 `octonomy` starts each service with `NODE_ENV=development` unless your terminal or the repo's env file sets it. Without it, services send queue jobs to shared AWS SQS queues instead of local Redis.
 
-## Where the values come from
-
-| Secret | Gives | Order |
-| --- | --- | --- |
-| `qs-dev-ec1-apps-shared-secrets` | Local-development settings for all repos: `localhost` URLs, queues, modes | 1 |
-| `qs-dev-ec1-apps-<repo>-secrets` | The same for one repo. `quickstep` uses the backend's | 2 |
-| `oc-dev-ec1-central-env-secret-v1` | Current tokens and API keys, the ones deployed dev uses: its `common` block, then the repo's block (`backend` → `api`, `frontend` → `app`, `octonomy-platform-api` → `platform-api`, others by name) | 3, wins |
-
-- **Refresh every repo you run, together:** `octonomy env backend dbms integration agent-runtime frontend`. Repos authenticate to each other with these tokens, so one refreshed on its own is rejected by the others. If the central secret can't be read, no file is written.
-- **Not taken from the central secret:** `COGNITO_*`, `UNIFIED_*`, `NEO4J_*` and `PG_DB_*` only work with deployed dev's own address or environment setting. `AZURE_*` and `SENTRY_*` would let a local service write to a shared system.
-- Deployed dev also has plain settings in `s3://oc-dev-ec1-central-env-s3-v1/dev.json`. They are not fetched: they point at deployed services, dev queues and dev Redis, so a local service would take jobs meant for deployed dev. Copy a single setting into your `.env` by hand if you need it.
-
 ## What `octonomy env` does to each key
 
-The script started as the `--env-only` path of `octonomy/scripts/start_service.sh` and is embedded in the binary. Each key gets one of three outcomes:
+The script is the `--env-only` path of `octonomy/scripts/start_service.sh`, embedded in the binary. Each key gets one of three outcomes:
 
 | Key | Result |
 | --- | --- |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, `AWS_CREDENTIAL_EXPIRATION`, `AWS_PROFILE`, `DATABASE_URL*`, `SHADOW_DATABASE_URL*`, `LOCAL_ENV_DOMAIN` | Never taken from AWS |
 | Matches `DATABASE_URL*`, `SHADOW_DATABASE_URL*`, `*REDIS*`, `*_SERVICE_URL`, `LOCAL_ENV_DOMAIN`, `PORT`, `PG_DB_*`, `*POSTGRES*`, `AWS_PROFILE`, `NODE_ENV`, **and is already in your file** | Your value is kept |
-| Anything else | AWS value, from the secrets above |
+| Anything else | AWS dev value |
 
-- **Check the queues and hosts in a new file.** Most addresses in the local-development secrets are `localhost`, but some queues are shared `qs-dev-*` ones and `REDIS_HOST` is `redis`. Queue URLs you set by hand are replaced on every sync.
+- **Nothing is rewritten to localhost.** Your local values survive only if the file already has them. A repo with no env file, or one missing say `REDIS_HOST`, gets the AWS **dev** value, which points at shared dev infrastructure.
 - `DATABASE_URL*` is never taken from AWS. A repo with no env file has no database URL after a sync, and you have to add one.
 - Any other line that doesn't match the "kept" pattern is replaced or dropped, including local overrides and comments. Restore it from the backup.
 - **Static AWS keys are removed.** `AWS_ACCESS_KEY_ID` and the other session keys are dropped from an existing file, so services use your `octonomy-dev` SSO session.
+- **Which secret wins:** a repo's own secret (`qs-dev-ec1-apps-<repo>-secrets`) overrides the shared one. `quickstep` uses the backend's.
 - **A failed per-repo fetch is easy to miss.** Any error on that secret, including missing permissions, prints `not found, shared secrets only`, and the file is still rewritten without the repo's own keys. Restore the backup if you didn't expect it.
 - `AWS_PROFILE=octonomy-dev` is added when the file has none (see the 503 below).
 - The previous file is backed up to `~/.octonomy/env-backups/<repo>/` (mode 600), outside the repo.

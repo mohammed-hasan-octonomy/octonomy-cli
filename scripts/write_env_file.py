@@ -1,12 +1,11 @@
 """Rewrite a repo's env file from AWS secrets, keeping only the keys that point at local services.
 
-Called by fetch_env.sh. Reads the fetched secrets from the SHARED_JSON_IN, SERVICE_JSON_IN and CENTRAL_JSON_IN
+Called by fetch_env.sh. Reads the fetched secrets from the SHARED_JSON_IN and SERVICE_JSON_IN
 environment variables (never argv, so they don't show in `ps`), the target path from ENV_FILE_OUT
 and the AWS profile to fall back on from DEFAULT_AWS_PROFILE. Prints key names and counts only, never values.
 
-Copied from scripts/write_env_file.py, with two changes. AWS_PROFILE is kept from the current file,
-or set to DEFAULT_AWS_PROFILE: without it the services lose their AWS credentials (KMS decrypt -> 503). And
-tokens and keys come from the central secret, which deployed dev uses; the older ones are out of date.
+Copied from scripts/write_env_file.py, with one change: AWS_PROFILE is kept from the current file,
+or set to DEFAULT_AWS_PROFILE. Without it the services lose their AWS credentials (KMS decrypt -> 503).
 """
 
 import json
@@ -26,9 +25,6 @@ SKIP_KEYS = {
 DATABASE_KEY = re.compile(r"^(SHADOW_)?DATABASE_URL")
 # Keys kept from the current file: databases, Redis, local service URLs, tunnel domain, port, AWS profile, NODE_ENV.
 LOCAL_KEY = re.compile(r"^(SHADOW_)?DATABASE_URL|REDIS|_SERVICE_URL$|^LOCAL_ENV_DOMAIN$|^PORT$|^PG_DB_|POSTGRES|^AWS_PROFILE$|^NODE_ENV$")
-# Central credentials not used: they only work with deployed dev's own address or environment setting, or
-# (Azure, Sentry) would let a local service write to a shared system.
-DEPLOYED_ONLY = re.compile(r"^(COGNITO|UNIFIED|NEO4J|PG_DB|AZURE|SENTRY)_")
 LINE_KEY = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=")
 VALID_KEY = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -58,9 +54,6 @@ def read_fetched() -> dict:
         raw = os.environ.get(source, "")
         if raw:
             fetched.update(json.loads(raw))
-    central = json.loads(os.environ["CENTRAL_JSON_IN"])
-    for block in ("common", os.environ["CENTRAL_BLOCK"]):
-        fetched.update({key: value for key, value in central.get(block, {}).items() if not DEPLOYED_ONLY.match(key)})
     return fetched
 
 
