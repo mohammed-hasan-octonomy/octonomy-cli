@@ -46,11 +46,11 @@ octonomy env backend integration   # specific repos
 ```
 
 - Checks your `octonomy-dev` SSO session and logs in if needed.
-- Fetches the shared and per-repo dev secrets and rewrites each repo's `.env` (`.env.local` for frontend). Local keys such as database, Redis and service URLs are kept, and `AWS_PROFILE` is added when missing.
+- Fetches the local-development settings (`qs-dev-ec1-apps-*`) and the current tokens and keys (`oc-dev-ec1-central-env-secret-v1`), then rewrites each repo's `.env` (`.env.local` for frontend). Local keys such as database, Redis and service URLs are kept, and `AWS_PROFILE` is added when missing.
 - The previous file is backed up to `~/.octonomy/env-backups/<repo>/`.
 - Requires the `aws` CLI and `python3`. The scripts are in [`scripts/`](scripts) and are embedded in the binary.
 
-Restart a service after updating its env file. See [docs/troubleshooting.md](docs/troubleshooting.md) for exactly which keys are kept and the problems we have hit.
+Repos share service tokens, so refresh every repo you run in one go, then restart them. See [docs/troubleshooting.md](docs/troubleshooting.md) for exactly which keys are kept and the problems we have hit.
 
 ## Set up the local tenant
 
